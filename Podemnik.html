@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Калькулятор подъёмника</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root {
+  --bg: #eceff2; --surface: #ffffff; --surface-2: #f4f6f8; --ink: #1a222c; --muted: #5c6773;
+  --line: #d5dbe1; --accent: #c8420a; --accent-ink: #ffffff; --accent2: #1f5f8b; --focus: #1f6feb;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161b; --surface: #1a2129; --surface-2: #222b35; --ink: #e8edf2; --muted: #9aa6b2;
+    --line: #2f3944; --accent: #ff8a4c; --accent-ink: #1a1007; --accent2: #6ea8ff; --focus: #6ea8ff; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161b; --surface: #1a2129; --surface-2: #222b35; --ink: #e8edf2; --muted: #9aa6b2;
+  --line: #2f3944; --accent: #ff8a4c; --accent-ink: #1a1007; --accent2: #6ea8ff; --focus: #6ea8ff; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.45;
+  padding-block: 20px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+[hidden] { display: none !important; }
+main { max-width: 460px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: 28px; letter-spacing: .02em; text-transform: uppercase; margin: 0; }
+.sub { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.label { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.times { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+input[type="time"], input[type="number"] {
+  width: 100%; min-width: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: .02em; font-variant-numeric: tabular-nums;
+  color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+}
+input[type="number"] { font-size: 22px; }
+input:focus-visible, button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ghost {
+  font: 500 13px var(--font-body); color: var(--ink); background: transparent; border: 1px solid var(--line);
+  border-radius: 8px; padding: 7px 10px; cursor: pointer; align-self: flex-start;
+}
+.ghost:hover { background: var(--surface-2); }
+.total { background: var(--ink); color: var(--bg); border-radius: 10px; padding: 18px 16px 16px; }
+.total .label { color: inherit; opacity: .7; }
+.sum { font-family: var(--font-display); font-weight: 700; font-size: 64px; line-height: 1; margin-top: 4px; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.sum small { font-size: 32px; font-weight: 600; margin-left: 4px; opacity: .8; }
+.dur { margin-top: 8px; font-size: 15px; opacity: .85; }
+.note { margin-top: 6px; font-size: 13px; opacity: .75; }
+dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; font-size: 15px; }
+dt { color: var(--muted); min-width: 0; }
+dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chips { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.chip {
+  flex: 1; font: 600 15px var(--font-body); font-variant-numeric: tabular-nums; color: var(--ink); background: var(--surface-2);
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; text-align: center;
+}
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.rates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+.rates-title { margin-top: 14px; font-weight: 600; font-size: 15px; }
+.rule { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+@media (max-width: 360px) { .sum { font-size: 54px; } }
+
+.log { padding: 14px 10px; }
+.log-head { padding: 0 6px; display: flex; flex-direction: column; gap: 4px; }
+.log-head p { margin: 0; font-size: 13px; color: var(--muted); }
+.adds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 6px 4px; }
+.add {
+  min-height: 54px; font: 600 16px var(--font-body); color: var(--accent-ink); background: var(--accent);
+  border: 0; border-radius: 10px; cursor: pointer; padding: 6px 8px; line-height: 1.2;
+}
+.add.truck { background: var(--accent2); color: #fff; }
+.add small { display: block; font-weight: 500; font-size: 13px; opacity: .85; }
+.add:hover { filter: brightness(1.06); }
+.tbl-wrap { overflow-x: auto; margin-top: 8px; }
+table { width: 100%; border-collapse: collapse; min-width: 372px; }
+th { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 6px 4px 8px; white-space: nowrap; }
+th.r, td.c-sum { text-align: right; }
+td { padding: 9px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+tbody tr.done td { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+.c-car { min-width: 104px; }
+.c-time { min-width: 84px; }
+.c-sum { min-width: 78px; }
+.c-del { width: 40px; text-align: right; }
+.brand, .num, .t { width: 100%; min-width: 0; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; }
+.brand { font: 500 16px var(--font-body); padding: 8px; }
+.num { display: block; margin-top: 6px; font: 600 22px/1.1 var(--font-display); letter-spacing: .14em; font-variant-numeric: tabular-nums; padding: 7px 8px; }
+.brand::placeholder, .num::placeholder { color: var(--muted); opacity: .7; }
+.t { font: 600 20px/1.1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: .02em; padding: 9px 6px; }
+.tag { display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; color: #fff; background: var(--accent); }
+.tag.truck { background: var(--accent2); }
+.mini { display: block; width: 100%; margin-top: 6px; padding: 6px 4px; font-size: 13px; text-align: center; align-self: auto; }
+.amt { font: 700 24px/1.15 var(--font-display); font-variant-numeric: tabular-nums; padding-top: 8px; white-space: nowrap; }
+.d { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+tr.live .amt, tr.live .d { color: var(--accent); }
+.del { width: 34px; height: 36px; margin-top: 4px; font: 500 22px/1 var(--font-body); color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 8px; cursor: pointer; }
+.del:hover { border-color: var(--line); color: var(--ink); }
+.armed, .del.armed { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-size: 14px; font-weight: 600; }
+.empty { margin: 4px 6px 0; padding: 18px 0 6px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+.log-foot { margin: 8px 6px 0; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.log-foot .clear { align-self: flex-start; }
+
+.money { display: flex; flex-direction: column; gap: 10px; }
+.money + .money { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.money-title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-weight: 600; font-size: 17px; }
+.money-sum { font: 700 26px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.money-form { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+.ok { min-width: 84px; font: 700 20px var(--font-display); letter-spacing: .04em; color: var(--accent-ink); background: var(--accent); border: 0; border-radius: 8px; cursor: pointer; padding: 0 18px; }
+.ok:hover { filter: brightness(1.06); }
+.entries { list-style: none; margin: 0; padding: 0; }
+.entries li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 4px 0; border-top: 1px solid var(--line); }
+.entries .e-t { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.entries .e-v { text-align: right; font: 700 20px var(--font-display); font-variant-numeric: tabular-nums; }
+.entries .del { margin: 0; }
+.none { margin: 0; font-size: 13px; color: var(--muted); }
+.grand { background: var(--ink); color: var(--bg); border-radius: 10px; padding: 18px 16px 16px; }
+.grand .label { color: inherit; opacity: .7; }
+.grand dl { margin-top: 10px; }
+.grand dt { color: inherit; opacity: .75; }
+.grand-sum { margin-top: 14px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--bg) 30%, transparent); }
+.grand-sum .sum { font-size: 64px; }
+.grand .note { margin-top: 8px; }
+.grand .ghost { margin-top: 14px; color: var(--bg); border-color: color-mix(in srgb, var(--bg) 45%, transparent); }
+.grand .ghost:hover { background: color-mix(in srgb, var(--bg) 15%, transparent); }
+.grand .ghost.armed { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+</style>
+
+</head>
+<body>
+<main>
+  <header>
+    <h1>Подъёмник</h1>
+    <p class="sub">Расчёт по времени заезда и выезда</p>
+  </header>
+
+  <section class="card" aria-label="Время">
+    <div class="label" style="margin-bottom:8px">Тип машины</div>
+    <div class="chips" role="group" aria-label="Тип машины для расчёта" style="margin:0 0 14px">
+      <button class="chip" type="button" data-type="car" aria-pressed="true">Легковая · 2 000</button>
+      <button class="chip" type="button" data-type="truck" aria-pressed="false">Грузовая · 2 500</button>
+    </div>
+    <div class="times">
+      <div class="field">
+        <label class="label" for="arrive">Приехала</label>
+        <input id="arrive" type="time" value="10:00">
+        <button class="ghost" type="button" id="nowArrive">Сейчас</button>
+      </div>
+      <div class="field">
+        <label class="label" for="leave">Уехала</label>
+        <input id="leave" type="time" value="11:25">
+        <button class="ghost" type="button" id="nowLeave">Сейчас</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="total" aria-live="polite">
+    <div class="label">К оплате</div>
+    <div class="sum"><span id="sum">0</span><small>₸</small></div>
+    <div class="dur" id="dur"></div>
+    <div class="note" id="note" hidden></div>
+  </section>
+
+  <section class="card" aria-label="Расшифровка">
+    <dl>
+      <dt>Первый час (не делится)</dt><dd id="rFirst">—</dd>
+      <dt id="rExtraLabel">Сверх часа</dt><dd id="rExtra">—</dd>
+    </dl>
+  </section>
+
+  <section class="card" aria-label="Тариф">
+    <div class="label">Тариф</div>
+    <div class="rates-title">Легковые</div>
+    <div class="rates">
+      <div class="field">
+        <label class="label" for="hourCar">Час, ₸</label>
+        <input id="hourCar" type="number" inputmode="numeric" min="0" step="50" value="2000">
+      </div>
+      <div class="field">
+        <label class="label" for="minCar">Минута, ₸</label>
+        <input id="minCar" type="number" inputmode="decimal" min="0" step="0.01" value="33.33">
+      </div>
+    </div>
+    <div class="rates-title">Грузовые</div>
+    <div class="rates">
+      <div class="field">
+        <label class="label" for="hourTruck">Час, ₸</label>
+        <input id="hourTruck" type="number" inputmode="numeric" min="0" step="50" value="2500">
+      </div>
+      <div class="field">
+        <label class="label" for="minTruck">Минута, ₸</label>
+        <input id="minTruck" type="number" inputmode="decimal" min="0" step="0.01" value="41.67">
+      </div>
+    </div>
+    <p class="rule">Первый час оплачивается полностью, даже если машина стояла меньше. Дальше считается каждая минута (цена часа ÷ 60). Если поменять цену минуты вручную, она будет использоваться вместо этого.</p>
+  </section>
+
+  <section class="card log" aria-label="Журнал машин">
+    <div class="log-head">
+      <div class="label">Журнал машин</div>
+      <p>Нажмите нужную кнопку, потом «Сейчас» в колонке «Уехала». Сумма считается сама по тарифу выше.</p>
+    </div>
+    <div class="adds">
+      <button class="add" type="button" id="addCar">+ Легковая<small>2 000 ₸/час</small></button>
+      <button class="add truck" type="button" id="addTruck">+ Грузовая<small>2 500 ₸/час</small></button>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Машина</th>
+            <th scope="col">Приехала</th>
+            <th scope="col">Уехала</th>
+            <th scope="col" class="r">К оплате</th>
+            <th scope="col"></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty">Пока нет ни одной машины. Нажмите «Легковая» или «Грузовая», впишите марку и три цифры номера.</div>
+
+    <div class="log-foot">
+      <dl>
+        <dt>Сейчас на подъёмнике</dt><dd id="tActive">0</dd>
+        <dt>Уехали</dt><dd id="tDone">0</dd>
+        <dt>Выручка по уехавшим</dt><dd id="tRev">0 ₸</dd>
+      </dl>
+      <button class="ghost clear" type="button" id="clearBtn" hidden>Убрать уехавших</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Магазин и услуги">
+    <div class="label">Магазин и услуги</div>
+    <div class="money" style="margin-top:12px">
+      <div class="money-title"><span>Магазин</span><span class="money-sum" id="shopSum">0 ₸</span></div>
+      <form class="money-form" id="shopForm">
+        <input id="shopAmt" type="number" inputmode="numeric" min="0" step="1" placeholder="Сумма, ₸" aria-label="Сумма в магазине, тенге">
+        <button class="ok" type="submit">OK</button>
+      </form>
+      <ul class="entries" id="shopList"></ul>
+      <p class="none" id="shopEmpty">Записей пока нет.</p>
+    </div>
+    <div class="money">
+      <div class="money-title"><span>Услуги</span><span class="money-sum" id="servSum">0 ₸</span></div>
+      <form class="money-form" id="servForm">
+        <input id="servAmt" type="number" inputmode="numeric" min="0" step="1" placeholder="Сумма, ₸" aria-label="Сумма за услуги, тенге">
+        <button class="ok" type="submit">OK</button>
+      </form>
+      <ul class="entries" id="servList"></ul>
+      <p class="none" id="servEmpty">Записей пока нет.</p>
+    </div>
+  </section>
+
+  <section class="grand" aria-label="Общая сумма" aria-live="polite">
+    <div class="label">Итого</div>
+    <dl>
+      <dt>Легковые</dt><dd id="gCar">0 ₸</dd>
+      <dt>Грузовые</dt><dd id="gTruck">0 ₸</dd>
+      <dt>Магазин</dt><dd id="gShop">0 ₸</dd>
+      <dt>Услуги</dt><dd id="gServ">0 ₸</dd>
+    </dl>
+    <div class="grand-sum">
+      <div class="label">Общая сумма</div>
+      <div class="sum"><span id="gTotal">0</span><small>₸</small></div>
+    </div>
+    <div class="note">Машины, которые ещё на подъёмнике, в сумму не входят: только те, у кого указан выезд.</div>
+    <button class="ghost" type="button" id="newShift">Новая смена</button>
+  </section>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var arrive = $("arrive"), leave = $("leave");
+  var chips = document.querySelectorAll(".chip");
+  var tbody = $("rows"), emptyEl = $("empty");
+  var CARS_KEY = "lift-cars";
+  var RATES_KEY = "lift2-rates";
+  var cars = [];
+  var rowEls = {};
+  var MK = { shop: "lift-shop", serv: "lift-serv" }, ARCH_KEY = "lift-archive";
+  var money = { shop: [], serv: [] }, arch = { car: 0, truck: 0 }, lastRev = { car: 0, truck: 0 };
+  var topType = "car";
+  var NAMES = { car: "Легковая", truck: "Грузовая" };
+  var inputs = {
+    car:   { h: $("hourCar"),   m: $("minCar"),   manual: false },
+    truck: { h: $("hourTruck"), m: $("minTruck"), manual: false }
+  };
+
+  function fmt(n) { return Math.round(n).toLocaleString("ru-RU").replace(/[\u00a0\u202f]/g, " "); }
+  function toMin(v) { var p = v.split(":"); return (+p[0]) * 60 + (+p[1]); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function nowStr() { var d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+  function hm(m) {
+    var h = Math.floor(m / 60), r = m % 60;
+    if (h && r) return h + " ч " + r + " мин";
+    if (h) return h + " ч";
+    return r + " мин";
+  }
+
+  function calc(minutes, hour, perMin) {
+    if (minutes <= 0) return { first: 0, extraMin: 0, extra: 0, total: 0 };
+    var extraMin = Math.max(0, minutes - 60);
+    var extra = extraMin * perMin;
+    return { first: hour, extraMin: extraMin, extra: extra, total: hour + extra };
+  }
+
+  function rates(type) {
+    var i = inputs[type === "truck" ? "truck" : "car"];
+    var hp = Math.max(0, parseFloat(i.h.value) || 0);
+    var mp = hp / 60;
+    if (i.manual) { var v = parseFloat(i.m.value); if (!isNaN(v) && v >= 0) mp = v; }
+    return { hp: hp, mp: mp };
+  }
+
+  function syncMinField(type) {
+    var i = inputs[type];
+    if (!i.manual) {
+      var hp = Math.max(0, parseFloat(i.h.value) || 0);
+      i.m.value = String(Math.round(hp / 60 * 100) / 100);
+    }
+  }
+
+  function saveRates() {
+    try {
+      localStorage.setItem(RATES_KEY, JSON.stringify({
+        car:   { h: inputs.car.h.value,   m: inputs.car.m.value,   manual: inputs.car.manual },
+        truck: { h: inputs.truck.h.value, m: inputs.truck.m.value, manual: inputs.truck.manual }
+      }));
+    } catch (e) {}
+  }
+
+  function updateLabels() {
+    var c = rates("car").hp, t = rates("truck").hp;
+    chips[0].textContent = "Легковая · " + fmt(c);
+    chips[1].textContent = "Грузовая · " + fmt(t);
+    $("addCar").querySelector("small").textContent = fmt(c) + " ₸/час";
+    $("addTruck").querySelector("small").textContent = fmt(t) + " ₸/час";
+  }
+
+  /* ---------- Верхний калькулятор ---------- */
+  function update() {
+    var rt = rates(topType), hp = rt.hp, mp = rt.mp;
+    chips.forEach(function (c) { c.setAttribute("aria-pressed", String(c.dataset.type === topType)); });
+    updateLabels();
+    saveRates();
+    refreshTable();
+
+    var note = $("note");
+    note.hidden = true;
+    if (!arrive.value || !leave.value) {
+      $("sum").textContent = "0";
+      $("dur").textContent = "Укажите время заезда и выезда";
+      $("rFirst").textContent = "—"; $("rExtra").textContent = "—";
+      $("rExtraLabel").textContent = "Сверх часа";
+      return;
+    }
+    var a = toMin(arrive.value), l = toMin(leave.value), minutes = l - a;
+    if (minutes < 0) {
+      minutes += 1440;
+      note.textContent = "Выезд раньше заезда: считаем, что машина уехала на следующий день.";
+      note.hidden = false;
+    }
+    var r = calc(minutes, hp, mp);
+    $("sum").textContent = fmt(r.total);
+    $("dur").textContent = minutes === 0 ? "Время заезда и выезда совпадает" : NAMES[topType] + " · на подъёмнике: " + hm(minutes);
+    $("rFirst").textContent = minutes === 0 ? "—" : fmt(r.first) + " ₸";
+    if (r.extraMin > 0) {
+      $("rExtraLabel").textContent = "Сверх часа: " + r.extraMin + " мин × " + (Math.round(mp * 100) / 100) + " ₸";
+      $("rExtra").textContent = fmt(r.extra) + " ₸";
+    } else {
+      $("rExtraLabel").textContent = "Сверх часа";
+      $("rExtra").textContent = minutes === 0 ? "—" : "0 ₸";
+    }
+  }
+
+  function setNow(input) { input.value = nowStr(); update(); }
+
+  /* ---------- Журнал машин ---------- */
+  function loadCars() {
+    try {
+      var s = JSON.parse(localStorage.getItem(CARS_KEY) || "[]");
+      if (Array.isArray(s)) cars = s.filter(function (c) { return c && c.id; });
+      cars.forEach(function (c) { if (c.type !== "truck") c.type = "car"; });
+    } catch (e) { cars = []; }
+  }
+  function saveCars() { try { localStorage.setItem(CARS_KEY, JSON.stringify(cars)); } catch (e) {} }
+  function byId(id) { for (var i = 0; i < cars.length; i++) if (cars[i].id === id) return cars[i]; return null; }
+
+  function carMinutes(c) {
+    if (!c.a) return null;
+    var done = !!c.l, end;
+    if (done) end = toMin(c.l);
+    else { var d = new Date(); end = d.getHours() * 60 + d.getMinutes(); }
+    var m = end - toMin(c.a);
+    if (m < 0) m += 1440;
+    return { m: m, done: done };
+  }
+
+  function makeRow(c) {
+    var tr = document.createElement("tr");
+    tr.dataset.id = c.id;
+    tr.innerHTML =
+      '<td class="c-car">' +
+        '<input class="brand" type="text" maxlength="30" placeholder="Марка" autocomplete="off" aria-label="Марка машины">' +
+        '<input class="num" type="text" inputmode="numeric" maxlength="3" placeholder="000" autocomplete="off" aria-label="Номер машины, три цифры">' +
+        '<span class="tag"></span>' +
+      '</td>' +
+      '<td class="c-time"><input class="t t-a" type="time" aria-label="Время заезда"></td>' +
+      '<td class="c-time"><input class="t t-l" type="time" aria-label="Время выезда">' +
+        '<button class="ghost mini now-l" type="button">Сейчас</button></td>' +
+      '<td class="c-sum"><div class="amt">—</div><div class="d"></div></td>' +
+      '<td class="c-del"><button class="del" type="button" aria-label="Удалить машину">×</button></td>';
+    tr.querySelector(".brand").value = c.brand || "";
+    tr.querySelector(".num").value = c.num || "";
+    tr.querySelector(".t-a").value = c.a || "";
+    tr.querySelector(".t-l").value = c.l || "";
+    var tag = tr.querySelector(".tag");
+    tag.textContent = NAMES[c.type];
+    tag.classList.toggle("truck", c.type === "truck");
+    rowEls[c.id] = tr;
+    return tr;
+  }
+
+  function refreshRow(tr, c) {
+    var rt = rates(c.type), s = carMinutes(c);
+    var amt = tr.querySelector(".amt"), d = tr.querySelector(".d");
+    tr.classList.toggle("live", !!s && !s.done);
+    tr.classList.toggle("done", !!s && s.done);
+    tr.querySelector(".now-l").hidden = !!c.l;
+    if (!s) { amt.textContent = "—"; d.textContent = "Нет заезда"; return; }
+    var k = calc(s.m, rt.hp, rt.mp);
+    amt.textContent = fmt(k.total) + " ₸";
+    d.textContent = (s.done ? "" : "идёт · ") + hm(s.m);
+  }
+
+  function refreshTotals() {
+    var revenue = 0, active = 0, finished = 0;
+    lastRev = { car: 0, truck: 0 };
+    cars.forEach(function (c) {
+      var s = carMinutes(c);
+      if (!s) return;
+      if (s.done) { var rt = rates(c.type); lastRev[c.type] += calc(s.m, rt.hp, rt.mp).total; finished++; } else active++;
+    });
+    revenue = lastRev.car + lastRev.truck + arch.car + arch.truck;
+    $("tActive").textContent = active;
+    $("tDone").textContent = finished;
+    $("tRev").textContent = fmt(revenue) + " ₸";
+    $("clearBtn").hidden = finished === 0;
+    emptyEl.hidden = cars.length > 0;
+    renderGrand();
+  }
+
+  /* ---------- Магазин, услуги, общая сумма ---------- */
+  function loadMoney() {
+    ["shop", "serv"].forEach(function (k) {
+      try {
+        var s = JSON.parse(localStorage.getItem(MK[k]) || "[]");
+        if (Array.isArray(s)) money[k] = s.filter(function (e) { return e && e.id && isFinite(e.v); });
+      } catch (e) {}
+    });
+    try {
+      var a = JSON.parse(localStorage.getItem(ARCH_KEY) || "null");
+      if (a) { arch.car = +a.car || 0; arch.truck = +a.truck || 0; }
+    } catch (e) {}
+  }
+  function saveMoney(k) { try { localStorage.setItem(MK[k], JSON.stringify(money[k])); } catch (e) {} }
+  function saveArch() { try { localStorage.setItem(ARCH_KEY, JSON.stringify(arch)); } catch (e) {} }
+  function sumOf(k) { return money[k].reduce(function (s, e) { return s + e.v; }, 0); }
+
+  function renderMoney(k) {
+    var ul = $(k + "List");
+    ul.innerHTML = "";
+    money[k].forEach(function (e) {
+      var li = document.createElement("li");
+      li.innerHTML = '<span class="e-t"></span><span class="e-v"></span><button class="del" type="button" aria-label="Удалить запись">×</button>';
+      li.querySelector(".e-t").textContent = e.t || "";
+      li.querySelector(".e-v").textContent = fmt(e.v) + " ₸";
+      li.querySelector(".del").addEventListener("click", function () {
+        arm(this, "Да", "×", function () {
+          money[k] = money[k].filter(function (x) { return x.id !== e.id; });
+          saveMoney(k); renderMoney(k); renderGrand();
+        });
+      });
+      ul.appendChild(li);
+    });
+    $(k + "Sum").textContent = fmt(sumOf(k)) + " ₸";
+    $(k + "Empty").hidden = money[k].length > 0;
+  }
+
+  function renderGrand() {
+    var car = lastRev.car + arch.car, truck = lastRev.truck + arch.truck, shop = sumOf("shop"), serv = sumOf("serv");
+    $("gCar").textContent = fmt(car) + " ₸";
+    $("gTruck").textContent = fmt(truck) + " ₸";
+    $("gShop").textContent = fmt(shop) + " ₸";
+    $("gServ").textContent = fmt(serv) + " ₸";
+    $("gTotal").textContent = fmt(car + truck + shop + serv);
+  }
+
+  function refreshTable() {
+    cars.forEach(function (c) { var tr = rowEls[c.id]; if (tr) refreshRow(tr, c); });
+    refreshTotals();
+  }
+
+  function arm(btn, armedLabel, idleLabel, action) {
+    if (btn.dataset.armed === "1") { clearTimeout(btn._t); btn.dataset.armed = ""; btn.textContent = idleLabel; btn.classList.remove("armed"); action(); return; }
+    btn.dataset.armed = "1"; btn.textContent = armedLabel; btn.classList.add("armed");
+    btn._t = setTimeout(function () { btn.dataset.armed = ""; btn.textContent = idleLabel; btn.classList.remove("armed"); }, 3000);
+  }
+
+  function removeCar(id) {
+    cars = cars.filter(function (c) { return c.id !== id; });
+    var tr = rowEls[id];
+    if (tr && tr.parentNode) tr.parentNode.removeChild(tr);
+    delete rowEls[id];
+    saveCars(); refreshTotals();
+  }
+
+  tbody.addEventListener("input", function (e) {
+    var t = e.target, tr = t.closest("tr");
+    if (!tr) return;
+    var c = byId(tr.dataset.id);
+    if (!c) return;
+    if (t.classList.contains("num")) {
+      var v = t.value.replace(/\D/g, "").slice(0, 3);
+      if (v !== t.value) t.value = v;
+      c.num = v;
+    } else if (t.classList.contains("brand")) c.brand = t.value;
+    else if (t.classList.contains("t-a")) c.a = t.value;
+    else if (t.classList.contains("t-l")) c.l = t.value;
+    saveCars(); refreshRow(tr, c); refreshTotals();
+  });
+
+  tbody.addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    var tr = b.closest("tr");
+    var c = tr && byId(tr.dataset.id);
+    if (!c) return;
+    if (b.classList.contains("now-l")) {
+      c.l = nowStr();
+      tr.querySelector(".t-l").value = c.l;
+      saveCars(); refreshRow(tr, c); refreshTotals();
+    } else if (b.classList.contains("del")) {
+      arm(b, "Да", "×", function () { removeCar(c.id); });
+    }
+  });
+
+  function addCar(type) {
+    var c = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: type, brand: "", num: "", a: nowStr(), l: "" };
+    cars.unshift(c);
+    var tr = makeRow(c);
+    tbody.insertBefore(tr, tbody.firstChild);
+    saveCars(); refreshRow(tr, c); refreshTotals();
+    tr.querySelector(".brand").focus();
+  }
+  $("addCar").addEventListener("click", function () { addCar("car"); });
+  $("addTruck").addEventListener("click", function () { addCar("truck"); });
+
+  $("clearBtn").addEventListener("click", function () {
+    var btn = this;
+    arm(btn, "Точно убрать?", "Убрать уехавших", function () {
+      cars.filter(function (c) { return c.a && c.l; }).forEach(function (c) {
+        var s = carMinutes(c), rt = rates(c.type);
+        if (s) arch[c.type] += calc(s.m, rt.hp, rt.mp).total;
+        removeCar(c.id);
+      });
+      saveArch(); renderGrand();
+    });
+  });
+
+  ["shop", "serv"].forEach(function (k) {
+    $(k + "Form").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var inp = $(k + "Amt"), v = parseFloat(inp.value);
+      if (!(v > 0)) { inp.focus(); return; }
+      money[k].unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), v: v, t: nowStr() });
+      saveMoney(k); inp.value = ""; renderMoney(k); renderGrand(); inp.focus();
+    });
+  });
+
+  $("newShift").addEventListener("click", function () {
+    arm(this, "Точно обнулить?", "Новая смена", function () {
+      money.shop = []; money.serv = []; arch = { car: 0, truck: 0 };
+      saveMoney("shop"); saveMoney("serv"); saveArch();
+      cars.filter(function (c) { return c.a && c.l; }).forEach(function (c) { removeCar(c.id); });
+      renderMoney("shop"); renderMoney("serv"); refreshTotals();
+    });
+  });
+
+  /* ---------- Запуск ---------- */
+  try {
+    var saved = JSON.parse(localStorage.getItem(RATES_KEY) || "null");
+    if (saved) ["car", "truck"].forEach(function (k) {
+      if (!saved[k]) return;
+      if (saved[k].h) inputs[k].h.value = saved[k].h;
+      if (saved[k].manual && saved[k].m) { inputs[k].m.value = saved[k].m; inputs[k].manual = true; }
+    });
+  } catch (e) {}
+  syncMinField("car"); syncMinField("truck");
+
+  ["car", "truck"].forEach(function (k) {
+    inputs[k].h.addEventListener("input", function () { syncMinField(k); update(); });
+    inputs[k].m.addEventListener("input", function () { inputs[k].manual = true; update(); });
+  });
+
+  loadMoney();
+  renderMoney("shop"); renderMoney("serv");
+  loadCars();
+  cars.forEach(function (c) { tbody.appendChild(makeRow(c)); });
+
+  $("nowArrive").addEventListener("click", function () { setNow(arrive); });
+  $("nowLeave").addEventListener("click", function () { setNow(leave); });
+  chips.forEach(function (c) { c.addEventListener("click", function () { topType = c.dataset.type; update(); }); });
+  [arrive, leave].forEach(function (el) { el.addEventListener("input", update); });
+  update();
+
+  setInterval(refreshTable, 15000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshTable(); });
+})();
+</script>
+
+
+</body>
+</html>
